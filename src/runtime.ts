@@ -1,4 +1,4 @@
-import { type Config, DEFAULTS, loadConfig } from "./config.js";
+import { effectiveCompactThreshold, type Config, DEFAULTS, loadConfig } from "./config.js";
 import { foldLedger, poolTokens, rawTokensSinceObservationCoverage, sumSessionCost, type Entry } from "./ledger/index.js";
 import { StatusController } from "./ui/status-controller.js";
 
@@ -112,7 +112,7 @@ export class Runtime {
 	}
 
 	/** Recompute the live footer gauges (next-observer + pool + context) from the current branch. */
-	refreshFooterGauges(branch: Entry[], contextTokens?: number | null): void {
+	refreshFooterGauges(branch: Entry[], contextTokens?: number | null, contextWindow?: number | null): void {
 		if (!this.enabled) return;
 		const folded = foldLedger(branch);
 		this.status.setGauges({
@@ -121,7 +121,7 @@ export class Runtime {
 			poolValue: poolTokens(folded.activeObservations),
 			poolMax: this.config.consolidateAtPoolTokens,
 			ctxValue: contextTokens ?? 0,
-			ctxMax: this.config.compactAtContextTokens,
+			ctxMax: effectiveCompactThreshold(this.config, contextWindow),
 		});
 	}
 

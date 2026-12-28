@@ -107,6 +107,8 @@ Namespace `observational-memory` in `~/.pi/agent/settings.json` (global) or
     "poolTargetTokens": 10000,           // buffer drains back toward this after consolidation
     "consolidateAtPoolTokens": 20000,    // pool size that triggers a consolidation (200% of target)
     "compactAtContextTokens": 100000,    // tune per model
+    // "compactAtContextRatio": 0.5,      // optional: compact at 50% of the live context window;
+                                         // overrides compactAtContextTokens when the window is known
     "tailTokens": 20000,                 // verbatim tail; snaps to a chunk boundary
     "journeyTargetTokens": 1000,         // pushed JOURNEY.md size; compress oldest segments past this
     "observerConcurrency": 4,

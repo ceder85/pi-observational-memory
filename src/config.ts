@@ -21,6 +21,12 @@ export interface Config {
 	consolidateAtPoolTokens: number;
 	/** Live context-window usage that triggers compaction. */
 	compactAtContextTokens: number;
+	/**
+	 * Optional context-window-relative compaction trigger: when set (0 < ratio <= 1) and the
+	 * live context window is known, the effective threshold is floor(contextWindow * ratio).
+	 * Falls back to compactAtContextTokens when unset or the window is unavailable.
+	 */
+	compactAtContextRatio?: number;
 	/** Verbatim raw tail kept after the cutoff; snaps to a chunk boundary. */
 	tailTokens: number;
 	/**
@@ -114,6 +120,8 @@ function normalizeSettingsConfig(value: Record<string, unknown>, base: Config): 
 		const normalizedValue = positiveIntegerOrUndefined(value[key]);
 		if (normalizedValue !== undefined) normalized[key] = normalizedValue;
 	}
+	if (typeof value.compactAtContextRatio === "number" && value.compactAtContextRatio > 0 && value.compactAtContextRatio <= 1)
+		normalized.compactAtContextRatio = value.compactAtContextRatio;
 	// chunkOverlapTokens may legitimately be 0.
 	if (value.chunkOverlapTokens === 0) normalized.chunkOverlapTokens = 0;
 	if (typeof value.resumeAfterMidRunCompaction === "boolean")
@@ -147,6 +155,16 @@ function readNamespacedConfig(path: string, base: Config): Partial<Config> {
 	} catch {
 		return {};
 	}
+}
+
+/**
+ * Effective automatic-compaction threshold: `compactAtContextRatio` scaled by the live context
+ * window when configured and known, else the fixed `compactAtContextTokens`.
+ */
+export function effectiveCompactThreshold(config: Config, contextWindow?: number | null): number {
+	if (config.compactAtContextRatio != null && contextWindow != null && contextWindow > 0)
+		return Math.floor(contextWindow * config.compactAtContextRatio);
+	return config.compactAtContextTokens;
 }
 
 export function loadConfig(cwd: string, env: NodeJS.ProcessEnv = process.env): Config {
