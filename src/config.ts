@@ -4,8 +4,9 @@ import type { ModelThinkingLevel } from "@earendil-works/pi-ai";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 
 export interface ConfiguredModel {
-	provider: string;
-	id: string;
+	/** Empty provider+id means: inherit the default model of the spawned `pi` (settings.json / models.json). */
+	provider?: string;
+	id?: string;
 	thinking?: ModelThinkingLevel;
 }
 
@@ -57,8 +58,8 @@ export const DEFAULTS: Config = {
 	observerConcurrency: 4,
 	resumeAfterMidRunCompaction: true,
 	models: {
-		observer: { provider: "openrouter", id: "z-ai/glm-5.3", thinking: "low" },
-		consolidator: { provider: "openrouter", id: "z-ai/glm-5.3", thinking: "medium" },
+		observer: {},
+		consolidator: {},
 	},
 	passive: false,
 	debugLog: false,
@@ -87,9 +88,11 @@ function nonEmptyString(value: unknown): string | undefined {
 
 function normalizeModel(value: unknown, fallback: ConfiguredModel): ConfiguredModel {
 	if (!isRecord(value)) return fallback;
-	const provider = nonEmptyString(value.provider) ?? fallback.provider;
-	const id = nonEmptyString(value.id) ?? fallback.id;
-	const model: ConfiguredModel = { provider, id };
+	const provider = nonEmptyString(value.provider);
+	const id = nonEmptyString(value.id);
+	const model: ConfiguredModel = {};
+	if (provider) model.provider = provider;
+	if (id) model.id = id;
 	const thinking = isThinkingLevel(value.thinking) ? value.thinking : fallback.thinking;
 	if (thinking) model.thinking = thinking;
 	return model;

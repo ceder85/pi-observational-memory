@@ -17,8 +17,9 @@ import { runCostPath, runResultPath } from "./runs.js";
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const AGENT_EXTENSION_PATH = join(REPO_ROOT, "agent", "index.ts");
 
-export function modelArg(model: ConfiguredModel): string {
-	return `${model.provider}/${model.id}`;
+/** `provider/id`, or undefined when the worker should inherit pi's own default model. */
+export function modelArg(model: ConfiguredModel): string | undefined {
+	return model.provider && model.id ? `${model.provider}/${model.id}` : undefined;
 }
 
 /** Resolve the `pi` entry point (subagents' trick), falling back to `pi` on PATH. */
@@ -51,10 +52,11 @@ export function buildWorkerArgv(opts: {
 		"--no-prompt-templates",
 		"--no-context-files",
 		"--no-builtin-tools",
-		"--model",
-		modelArg(opts.model),
 	];
-	if (opts.model.thinking) args.push("--thinking", opts.model.thinking);
+	// No --model flag: the worker inherits the user's default model (settings.json / models.json).
+	const model = modelArg(opts.model);
+	if (model) args.push("--model", model);
+	if (model && opts.model.thinking) args.push("--thinking", opts.model.thinking);
 	args.push("-e", opts.agentExtensionPath ?? AGENT_EXTENSION_PATH);
 	args.push("-n", opts.sessionName);
 	args.push("-p", opts.kickoffPrompt);

@@ -30,6 +30,13 @@ describe("launch argv + env", () => {
 		expect(argv).not.toContain("--thinking");
 	});
 
+	it("inherits the pi default model when none is configured", () => {
+		const argv = buildWorkerArgv({ model: {}, sessionName: "n", kickoffPrompt: "p" });
+		expect(argv).not.toContain("--model");
+		expect(argv).not.toContain("--thinking");
+		expect(modelArg({})).toBeUndefined();
+	});
+
 	it("formats the model arg as provider/id", () => {
 		expect(modelArg(model)).toBe("anthropic/claude-sonnet-4-6");
 	});
