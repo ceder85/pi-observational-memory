@@ -30,3 +30,54 @@ describe("StatusController footer gauges", () => {
 		expect(footer()).toBe("om");
 	});
 });
+
+/** Footer with a theme that records which color token painted each bar segment. */
+function colorTrackingUI() {
+	const status = new Map<string, string | undefined>();
+	const painted: Array<[string, string]> = [];
+	const ui: StatusUI = {
+		setStatus: (key, text) => status.set(key, text),
+		setWidget: () => {},
+		theme: {
+			fg: (color, text) => {
+				painted.push([color, text]);
+				return text;
+			},
+		},
+	};
+	return { ui, footer: () => status.get("om"), painted };
+}
+
+describe("footer gauge bar colors", () => {
+	// Every bar starts with the cap glyph ▕ painted in the bar's color; one per bar, in order O, C, X.
+	const barColors = (painted: Array<[string, string]>) =>
+		painted.filter(([, text]) => text === "▕").map(([c]) => c);
+
+	it("bars stay dim below max and switch to warning at or past max", () => {
+		const { ui, footer, painted } = colorTrackingUI();
+		const sc = new StatusController();
+		sc.attach(ui);
+		sc.setGauges({ nextValue: 5_000, nextMax: 10_000, poolValue: 10_000, poolMax: 10_000, ctxValue: 12_000, ctxMax: 10_000 });
+
+		const out = footer() ?? "";
+		expect(out).toContain("████░░░░"); // O at 50%: 4 filled, 4 empty
+		expect(out).toContain("████████"); // C at 100% and X past max: full bars
+
+		const [O, C, X] = barColors(painted);
+		expect(O).toBe("dim"); // below max
+		expect(C).toBe("warning"); // exactly at max
+		expect(X).toBe("warning"); // past max
+	});
+
+	it("bar glyphs cap at 8 cells and never render negative fill", () => {
+		const { ui, footer } = colorTrackingUI();
+		const sc = new StatusController();
+		sc.attach(ui);
+		sc.setGauges({ nextValue: 999_999, nextMax: 10_000, poolValue: -5, poolMax: 10_000, ctxValue: 0, ctxMax: 0 });
+		const out = footer() ?? "";
+		// Every bar is exactly 10 glyphs (cap+8+cap): overflow caps, negative/zero-max are 0-fill.
+		const bars = out.match(/[▕][█░]{8}[▏]/g) ?? [];
+		expect(bars).toHaveLength(3);
+		expect(out).toContain("░░░░░░░░"); // negative value -> empty bar
+	});
+});
