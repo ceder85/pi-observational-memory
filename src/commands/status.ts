@@ -37,7 +37,7 @@ export function registerStatusCommand(pi: ExtensionAPI, runtime: Runtime): void 
 				`  last compaction wait: ${runtime.lastCompactionObserverWait ?? "n/a"}`,
 				`  topic files: ${topicCount}`,
 				`  journey: ${journey ? `~${estimateStringTokens(journey).toLocaleString()} / ${runtime.config.journeyTargetTokens.toLocaleString()} tok` : "none yet"}`,
-				`  context: ${contextTokens != null ? contextTokens.toLocaleString() : "?"} / ${compactAt.toLocaleString()} tok`,
+				`  compaction: ${contextTokens != null ? contextTokens.toLocaleString() : "?"} / ${compactAt.toLocaleString()} tok`,
 				`  session cost: $${costUsd.toFixed(4)} (${runs} run${runs === 1 ? "" : "s"})`,
 				runtime.lastWorkerError ? `  last error: ${runtime.lastWorkerError}` : `  last error: none`,
 				"",
