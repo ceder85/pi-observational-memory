@@ -6,8 +6,10 @@ Parallel **observers** distill raw conversation chunks into atomic observations 
 
 ## On/off gate (default ON)
 
-Observational memory is **enabled by default** for every session. Turn it off for a session with
-`/om off`; the choice is recorded in the ledger and survives resume.
+Observational memory is **enabled by default** for every session (set
+`observational-memory.enabledByDefault: false` in `settings.json` to start new sessions with it
+off). Turn it off for a session with `/om off`; the choice is recorded in the ledger and survives
+resume.
 
 - `/om` — toggle for this session
 - `/om on` / `/om off` — set explicitly

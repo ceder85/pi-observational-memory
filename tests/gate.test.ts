@@ -31,4 +31,11 @@ describe("readGateFromLedger", () => {
 		expect(readGateFromLedger([gate(true), msg("m1"), gate(false)])).toBe(false);
 		expect(readGateFromLedger([gate(false), msg("m1"), gate(true)])).toBe(true);
 	});
+
+	it("honours enabledByDefault: false as the fallback", () => {
+		expect(readGateFromLedger([], false)).toBe(false);
+		expect(readGateFromLedger([msg("m1")], false)).toBe(false);
+		expect(readGateFromLedger([gate(true)], false)).toBe(true);
+		expect(readGateFromLedger([gate(false)], false)).toBe(false);
+	});
 });

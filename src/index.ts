@@ -5,8 +5,8 @@
  * the ledger (observations) or files (long-term, Phase B), renders compaction, and drives the
  * TUI. Event-driven only — no daemon.
  *
- * Enabled by default per session; `/om off` turns it off and the choice persists in the
- * ledger. When the gate is off, every handler returns at its first line and the extension
+ * Enabled by default per session (`enabledByDefault` config, default true); `/om off` turns it
+ * off and the choice persists in the ledger. When the gate is off, every handler returns at its first line and the extension
  * is invisible.
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -21,14 +21,14 @@ import { OM_ENABLED, type Entry } from "./ledger/index.js";
 import { ensureSessionMemory } from "./memory/session.js";
 import { Runtime } from "./runtime.js";
 
-export function readGateFromLedger(branch: Entry[]): boolean {
+export function readGateFromLedger(branch: Entry[], enabledByDefault = true): boolean {
 	for (let i = branch.length - 1; i >= 0; i--) {
 		const entry = branch[i];
 		if (entry.type === "custom" && entry.customType === OM_ENABLED) {
-			return (entry.data as { enabled?: boolean } | undefined)?.enabled ?? true;
+			return (entry.data as { enabled?: boolean } | undefined)?.enabled ?? enabledByDefault;
 		}
 	}
-	return true;
+	return enabledByDefault;
 }
 
 export default function observationalMemory(pi: ExtensionAPI): void {
@@ -46,7 +46,7 @@ export default function observationalMemory(pi: ExtensionAPI): void {
 		runtime.ensureConfig(ctx.cwd);
 		runtime.dispatchedCoversUpToId = undefined;
 		const branch = ctx.sessionManager.getBranch() as Entry[];
-		runtime.enabled = readGateFromLedger(branch);
+		runtime.enabled = readGateFromLedger(branch, runtime.config.enabledByDefault);
 		if (runtime.enabled) runtime.memoryRoot = ensureSessionMemory(ctx);
 		attachIfEnabled(ctx);
 		runtime.refreshFooterGauges(branch, ctx.getContextUsage?.()?.tokens ?? null, ctx.getContextUsage?.()?.contextWindow);

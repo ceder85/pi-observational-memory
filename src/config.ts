@@ -42,6 +42,11 @@ export interface Config {
 		consolidator: ConfiguredModel;
 	};
 	/**
+	 * Whether sessions start with observational memory enabled when no `/om on|off` gate entry
+	 * exists in the ledger yet. Default true.
+	 */
+	enabledByDefault: boolean;
+	/**
 	 * Resume the agent automatically after a compaction that fired mid-run (a `turn_end` with
 	 * pending tool work). A `turn_end` that is also the run's terminal turn never auto-resumes —
 	 * it stops as if nothing happened. Default true.
@@ -62,6 +67,7 @@ export const DEFAULTS: Config = {
 	tailTokens: 20_000,
 	journeyTargetTokens: 1_000,
 	observerConcurrency: 4,
+	enabledByDefault: true,
 	resumeAfterMidRunCompaction: true,
 	models: {
 		observer: {},
@@ -124,6 +130,8 @@ function normalizeSettingsConfig(value: Record<string, unknown>, base: Config): 
 		normalized.compactAtContextRatio = value.compactAtContextRatio;
 	// chunkOverlapTokens may legitimately be 0.
 	if (value.chunkOverlapTokens === 0) normalized.chunkOverlapTokens = 0;
+	if (typeof value.enabledByDefault === "boolean")
+		normalized.enabledByDefault = value.enabledByDefault;
 	if (typeof value.resumeAfterMidRunCompaction === "boolean")
 		normalized.resumeAfterMidRunCompaction = value.resumeAfterMidRunCompaction;
 	if (typeof value.passive === "boolean") normalized.passive = value.passive;
