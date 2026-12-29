@@ -43,6 +43,12 @@ export function buildWorkerArgv(opts: {
 	sessionName: string;
 	kickoffPrompt: string;
 	agentExtensionPath?: string;
+	/**
+	 * Extension files to forward into the worker despite `--no-extensions` (e.g. the one that
+	 * registers a virtual model). Without them the worker cannot resolve `provider/id` references
+	 * to models defined only by that extension.
+	 */
+	extensionPaths?: string[];
 }): string[] {
 	const pi = resolvePiBinary();
 	const args = [
@@ -57,6 +63,7 @@ export function buildWorkerArgv(opts: {
 	const model = modelArg(opts.model);
 	if (model) args.push("--model", model);
 	if (model && opts.model.thinking) args.push("--thinking", opts.model.thinking);
+	for (const extensionPath of opts.extensionPaths ?? []) args.push("-e", extensionPath);
 	args.push("-e", opts.agentExtensionPath ?? AGENT_EXTENSION_PATH);
 	args.push("-n", opts.sessionName);
 	args.push("-p", opts.kickoffPrompt);

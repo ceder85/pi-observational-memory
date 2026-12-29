@@ -14,6 +14,7 @@ import {
 	type SourceSlice,
 } from "../ledger/index.js";
 import type { Runtime } from "../runtime.js";
+import { virtualModelExtensionPaths } from "../runtime.js";
 import { buildWorkerArgv, buildWorkerEnv, spawnWorker } from "../spawn/launch.js";
 import { readObserverResult, readWorkerCost, runCostPath, runResultPath } from "../spawn/runs.js";
 
@@ -21,7 +22,10 @@ type TriggerCtx = {
 	hasUI: boolean;
 	ui?: { notify: (message: string, level?: "info" | "warning" | "error") => void };
 	sessionManager: { getBranch: () => Entry[]; getEntries: () => Entry[] };
+	extended?: unknown;
 	getContextUsage?: () => { tokens: number | null; contextWindow?: number } | undefined;
+	/** The master's current model; virtual models need their registering extension forwarded to workers. */
+	model?: unknown;
 };
 
 let runCounter = 0;
@@ -95,7 +99,7 @@ export function evaluateObserverTriggers(pi: ExtensionAPI, runtime: Runtime, ctx
 
 		runtime.dispatchedCoversUpToId = slice.coversUpToId;
 		runtime.trackObserverTask(
-			dispatchObserver(pi, runtime, { hasUI, ui, sessionManager, getContextUsage: ctx.getContextUsage }, slice),
+			dispatchObserver(pi, runtime, { hasUI, ui, sessionManager, getContextUsage: ctx.getContextUsage, model: ctx.model }, slice),
 		);
 		if (hasUI) startToastLines.push(`om: observer started (~${slice.tokens.toLocaleString()} tok)`);
 	}
@@ -148,6 +152,9 @@ async function dispatchObserver(
 			model: runtime.config.models.observer,
 			sessionName: `om-observer-${runId}`,
 			kickoffPrompt: userText,
+			// A virtual master model (e.g. strata/auto) does not exist in the worker's
+			// --no-extensions catalog; forward its registering extension so the default model resolves.
+			extensionPaths: virtualModelExtensionPaths(ctx.model as Parameters<typeof virtualModelExtensionPaths>[0]),
 		});
 		const env = buildWorkerEnv("observer", { memoryRoot: runtime.memoryRoot, runId });
 		const exit = await spawnWorker({ argv, cwd: runtime.memoryRoot, env, signal: controller.signal });

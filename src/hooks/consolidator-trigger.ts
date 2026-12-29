@@ -31,6 +31,7 @@ import { nowTimestamp } from "../ledger/serialize.js";
 import { renderIndexFile } from "../memory/index-render.js";
 import { atomicWrite, indexPath, listTopics, readJourney } from "../memory/paths.js";
 import type { Runtime } from "../runtime.js";
+import { virtualModelExtensionPaths } from "../runtime.js";
 import { buildWorkerArgv, buildWorkerEnv, spawnWorker } from "../spawn/launch.js";
 import { recordWorkerCost } from "./observer-trigger.js";
 
@@ -39,6 +40,8 @@ type TriggerCtx = {
 	ui?: { notify: (message: string, level?: "info" | "warning" | "error") => void };
 	sessionManager: { getBranch: () => Entry[]; getEntries: () => Entry[] };
 	getContextUsage?: () => { tokens: number | null; contextWindow?: number } | undefined;
+	/** The master's current model; virtual models need their registering extension forwarded to workers. */
+	model?: unknown;
 };
 
 let runCounter = 0;
@@ -115,6 +118,7 @@ async function dispatchConsolidator(
 			model: runtime.config.models.consolidator,
 			sessionName: `om-consolidator-${runId}`,
 			kickoffPrompt: prompt,
+			extensionPaths: virtualModelExtensionPaths(ctx.model as Parameters<typeof virtualModelExtensionPaths>[0]),
 		});
 		const env = buildWorkerEnv("consolidator", { memoryRoot: runtime.memoryRoot, runId });
 		const exit = await spawnWorker({ argv, cwd: runtime.memoryRoot, env, signal: controller.signal });

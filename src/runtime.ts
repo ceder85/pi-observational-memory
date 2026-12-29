@@ -1,6 +1,33 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import type { Model } from "@earendil-works/pi-ai";
 import { effectiveCompactThreshold, type Config, DEFAULTS, loadConfig } from "./config.js";
 import { foldLedger, poolTokens, rawTokensSinceObservationCoverage, sumSessionCost, type Entry } from "./ledger/index.js";
 import { StatusController } from "./ui/status-controller.js";
+
+/** pi's catalog API id for virtual models; they only resolve when their registering extension is loaded. */
+const VIRTUAL_MODEL_API = "pi-virtual";
+
+/**
+ * Extra `-e` files a worker needs so `--model provider/id` resolves to a VIRTUAL model: workers
+ * run with `--no-extensions`, so the extension that registers it (typically under
+ * `~/.pi/agent/extensions/`) is missing from the worker's catalog and the model id falls through
+ * to pi's built-in default. Returns undefined for physical models. Pass the master's `ctx.model`.
+ */
+export function virtualModelExtensionPaths(model: Model<any> | undefined): string[] | undefined {
+	if (!model || model.api !== VIRTUAL_MODEL_API) return undefined;
+	const dir = join(getAgentDir(), "extensions");
+	if (!existsSync(dir)) return undefined;
+	for (const name of readdirSync(dir)) {
+		if (!/\.(?:ts|js|mjs|cjs)$/.test(name)) continue;
+		const text = readFileSync(join(dir, name), "utf-8");
+		// shortcut: substring match on provider+id, upgrade to parsing registerVirtualModel calls if this ever misfires.
+		if (text.includes(`"${model.provider}"`) && text.includes(`"${model.id}"`))
+			return [join(dir, name)];
+	}
+	return undefined;
+}
 
 /**
  * In-process orchestrator state. Event-driven only — no daemon/timer beyond the status

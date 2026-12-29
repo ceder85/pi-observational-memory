@@ -30,6 +30,14 @@ describe("launch argv + env", () => {
 		expect(argv).not.toContain("--thinking");
 	});
 
+	it("forwards extra extension paths before the agent extension", () => {
+		const argv = buildWorkerArgv({ model, sessionName: "om-observer-x", kickoffPrompt: "go", extensionPaths: ["/fake/router.ts"] });
+		expect(argv).toContain("--no-extensions");
+		expect(argv[argv.indexOf("-e")]).toBe("-e");
+		expect(argv[argv.indexOf("-e") + 1]).toBe("/fake/router.ts");
+		expect(argv[argv.lastIndexOf("-e") + 1]).toBe(AGENT_EXTENSION_PATH);
+	});
+
 	it("inherits the pi default model when none is configured", () => {
 		const argv = buildWorkerArgv({ model: {}, sessionName: "n", kickoffPrompt: "p" });
 		expect(argv).not.toContain("--model");
