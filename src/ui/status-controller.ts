@@ -159,12 +159,12 @@ export class StatusController {
 		this.spinnerTimer = undefined;
 	}
 
-	/** A compact colored fill bar, e.g. `▕████░░░░▏`. Filled cells use `over` (an alert color) past max. */
+	/** A compact colored fill bar, e.g. `▕████░░░░▏`. Turns `warning` once the bar renders full. */
 	private gaugeBar(value: number, max: number, cells = 8): string {
 		const theme = this.ui!.theme;
 		const frac = max <= 0 ? 0 : Math.max(0, value / max);
 		const filled = Math.min(cells, Math.round(Math.min(1, frac) * cells));
-		const fillColor = frac >= 1 ? "warning" : "dim";
+		const fillColor = filled >= cells ? "warning" : "dim";
 		return (
 			theme.fg(fillColor, "▕") +
 			theme.fg(fillColor, "█".repeat(filled)) +

@@ -53,20 +53,21 @@ describe("footer gauge bar colors", () => {
 	const barColors = (painted: Array<[string, string]>) =>
 		painted.filter(([, text]) => text === "▕").map(([c]) => c);
 
-	it("bars stay dim below max and switch to warning at or past max", () => {
+	it("bars turn warning as soon as they render full, and stay dim while cells remain", () => {
 		const { ui, footer, painted } = colorTrackingUI();
 		const sc = new StatusController();
 		sc.attach(ui);
-		sc.setGauges({ nextValue: 5_000, nextMax: 10_000, poolValue: 10_000, poolMax: 10_000, ctxValue: 12_000, ctxMax: 10_000 });
+		// O: 90% -> 7/8 cells, still dim. C: at max -> full, warning. X: 99.5% -> rounds to full, warning.
+		sc.setGauges({ nextValue: 9_000, nextMax: 10_000, poolValue: 10_000, poolMax: 10_000, ctxValue: 9_950, ctxMax: 10_000 });
 
 		const out = footer() ?? "";
-		expect(out).toContain("████░░░░"); // O at 50%: 4 filled, 4 empty
-		expect(out).toContain("████████"); // C at 100% and X past max: full bars
+		expect(out).toContain("███████░"); // O: 7 filled, 1 empty
+		expect(out).toContain("████████"); // C and X render full bars
 
 		const [O, C, X] = barColors(painted);
-		expect(O).toBe("dim"); // below max
-		expect(C).toBe("warning"); // exactly at max
-		expect(X).toBe("warning"); // past max
+		expect(O).toBe("dim"); // not full yet
+		expect(C).toBe("warning"); // full
+		expect(X).toBe("warning"); // full even though under max
 	});
 
 	it("bar glyphs cap at 8 cells and never render negative fill", () => {
